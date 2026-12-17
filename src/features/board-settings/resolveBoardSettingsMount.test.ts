@@ -15,6 +15,7 @@ describe('resolveBoardSettingsMount', () => {
   it('prefers the primary controls-bar when present', () => {
     document.body.innerHTML = `
       <div data-testid="horizontal-nav-header.ui.project-header.header"></div>
+      <div data-testid="horizontal-nav-header.ui.board-header.header"></div>
       <div data-testid="software-board.header.controls-bar"></div>
     `;
 
@@ -34,7 +35,19 @@ describe('resolveBoardSettingsMount', () => {
     expect(mount?.element.matches(PROJECT_HEADER_MOUNT_SELECTOR)).toBe(true);
   });
 
-  it('returns null when neither mount point exists', () => {
+  it('prefers the Cloud board header over the project header when both are present', () => {
+    document.body.innerHTML = `
+      <div data-testid="horizontal-nav-header.ui.project-header.header"></div>
+      <div data-testid="horizontal-nav-header.ui.board-header.header"></div>
+    `;
+
+    const mount = resolveBoardSettingsMount(PRIMARY);
+
+    expect(mount?.strategy).toBe('fallback');
+    expect(mount?.element.getAttribute('data-testid')).toBe('horizontal-nav-header.ui.board-header.header');
+  });
+
+  it('returns null when no mount point exists', () => {
     document.body.innerHTML = '<div id="root"></div>';
 
     expect(resolveBoardSettingsMount(PRIMARY)).toBeNull();

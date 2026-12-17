@@ -211,8 +211,7 @@ export const BoardPagePageObject: CloudBoardPagePageObjectInternal = {
     // Newer kit uses type-badge; classic Cloud often only has the issuetype icon <img alt="…">.
     issueType: '[data-testid="platform-board-kit.ui.type-badge"], img[src*="issuetypes/"]',
     parentGroup: '[data-testid="board.content.swimlane.scroll-container"]',
-    // Keep primary header target as legacy controls-bar; BoardSettings falls back to
-    // horizontal-nav-header.ui.project-header.header when this is absent.
+    // Keep the legacy controls-bar as primary; BoardSettings handles the newer Cloud headers separately.
     boardHeaderTarget: '[data-testid="software-board.header.controls-bar"]',
     issueCardCloud: '[data-testid="board.content.cell.card"], [data-testid="platform-board-kit.ui.card.card"]',
     boardHeaderCloud: '[data-testid="software-board.header.controls-bar"]',

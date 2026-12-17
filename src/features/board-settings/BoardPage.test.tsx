@@ -106,6 +106,18 @@ describe('BoardSettingsBoardPage', () => {
     expect(button.style.display).toBe('inline-block');
   });
 
+  it('mounts a single visible settings host in the Company-managed Cloud board header', async () => {
+    document.body.innerHTML = '<div data-testid="horizontal-nav-header.ui.board-header.header"></div>';
+    vi.stubGlobal('location', new URL('https://x.atlassian.net/jira/software/projects/KAN/boards/1'));
+
+    await page.apply();
+
+    const header = document.querySelector('[data-testid="horizontal-nav-header.ui.board-header.header"]');
+    const hosts = header?.querySelectorAll<HTMLElement>('[data-jh-component="boardSettingsComponent"]');
+    expect(hosts).toHaveLength(1);
+    expect(hosts?.[0].style.display).toBe('inline-block');
+  });
+
   it('hides fallback mount off board urls and shows it again on board url change', async () => {
     document.body.innerHTML = '<div data-testid="horizontal-nav-header.ui.project-header.header"></div>';
     vi.stubGlobal('location', new URL('https://x.atlassian.net/jira/software/projects/KAN/issues'));

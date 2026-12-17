@@ -1,0 +1,56 @@
+.jh-comment-editor-fullscreen-toggle {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.jh-comment-editor-fullscreen-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+body[data-jh-comment-editor-scroll-lock] {
+  overflow: hidden !important;
+}
+
+:is(#edit-comment, .jira-dialog)[data-jh-comment-editor-expanded] {
+  /* Jira positions the native dialog with inline styles. */
+  position: fixed !important;
+  inset: clamp(4px, 1.5vmin, 16px) !important;
+  inline-size: auto !important;
+  block-size: auto !important;
+  max-inline-size: none !important;
+  max-block-size: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+[data-jh-comment-editor-expanded] :is(.jira-dialog-heading, .jira-dialog-core-heading, .jira-dialog-footer) {
+  flex: none;
+}
+
+[data-jh-comment-editor-expanded] :is(.jira-dialog-content, .jira-dialog-core-content) {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  block-size: auto !important;
+  max-block-size: none !important;
+  overflow: auto;
+}
+
+[data-jh-comment-editor-expanded] form#comment-edit :is(textarea#comment, .tox-tinymce, iframe#comment_ifr) {
+  box-sizing: border-box;
+  inline-size: 100% !important;
+  min-block-size: 55vh;
+  max-inline-size: none;
+}
+
+/* The content scrolls if necessary; when the buttons are inside the form,
+   keep the native actions reachable without moving them out of the form. */
+[data-jh-comment-editor-expanded] form#comment-edit > .buttons-container {
+  position: sticky;
+  inset-block-end: 0;
+  background: var(--ds-surface-overlay, Canvas);
+}

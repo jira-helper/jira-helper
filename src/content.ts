@@ -2,7 +2,7 @@ import './firefoxFixes';
 import { globalContainer } from 'dioma';
 import { setAutoFreeze } from 'immer';
 import { Routes, routingServiceToken } from './infrastructure/routing';
-import { isJiraPage } from './shared/utils';
+import { waitForJiraPage } from './shared/utils';
 import AddSlaLine, { addSlaLineToken } from './features/charts/AddSlaLine';
 import AddChartGrid, { addChartGridToken } from './features/charts/AddChartGrid';
 import runModifications from './infrastructure/page-modification/runModifications';
@@ -51,6 +51,8 @@ import { registerRoutingServiceInDI } from './infrastructure/routing';
 import { registerJiraApiInDI } from './infrastructure/di/jiraApiTokens';
 import { registerIssueTypeServiceInDI } from './shared/issueType';
 import { localeProviderToken, JiraLocaleProvider } from './shared/locale';
+import { commentEditorFullscreenModule } from './features/comment-editor-fullscreen-module/module';
+import { commentEditorFullscreenPageModificationToken } from './features/comment-editor-fullscreen-module/tokens';
 import { registerLocalStorageServiceInDI } from './infrastructure/storage/tokens';
 import { diagnosticModule } from './features/diagnostic-module/module';
 import { registerSubTasksProgressDiagnosticData } from './features/sub-tasks-progress/diagnosticRegistration';
@@ -134,6 +136,7 @@ function initDiContainer() {
   cardColorsModule.ensure(container);
   ganttChartModule.ensure(container);
   jiraCommentTemplatesModule.ensure(container);
+  commentEditorFullscreenModule.ensure(container);
 
   // Register PageModification instances as value tokens
   container.register({ token: cardColorsBoardPageToken, value: new CardColorsBoardPage(container) });
@@ -184,7 +187,7 @@ function initDiContainer() {
 }
 
 async function start() {
-  if (!isJiraPage()) return;
+  if (!(await waitForJiraPage())) return;
 
   initDiContainer();
 
@@ -193,7 +196,13 @@ async function start() {
   const blurFeature = container.inject(blurSensitiveFeatureToken);
   blurFeature.init();
   const extensionApi = container.inject(extensionApiServiceToken);
-  extensionApi.sendMessage({ message: 'jira-helper-inited' });
+  // MV3 may race the first navigation against service worker cold start; losing
+  // this optional notification (context menu registration) must not kill the UI
+  /* eslint-disable no-console */
+  extensionApi
+    .sendMessage({ message: 'jira-helper-inited' })
+    .catch(() => console.warn('[jira-helper] background is not reachable, context menu registration skipped'));
+  /* eslint-enable no-console */
 
   await domLoaded();
 
@@ -234,6 +243,7 @@ async function start() {
       container.inject(localSettingsIssuePageToken),
       container.inject(toggleForRightSidebarToken),
       container.inject(jiraCommentTemplatesPageModificationToken),
+      container.inject(commentEditorFullscreenPageModificationToken),
     ],
     [Routes.SEARCH]: [container.inject(markFlaggedIssuesToken), container.inject(toggleForRightSidebarToken)],
     [Routes.REPORTS]: [container.inject(addSlaLineToken), container.inject(addChartGridToken)],
