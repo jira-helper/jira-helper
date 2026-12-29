@@ -718,6 +718,65 @@ describe('BoardPagePageObject', () => {
     expect(BoardPagePageObject.getSwimlaneIdOfIssue(card!)).toBe('2');
   });
 
+  it('resolves an unnamed visible lane by issue id instead of an unrendered empty Expedite at index 0', () => {
+    document.body.innerHTML = `
+      <div data-testid="software-board.board-area">
+        <div data-testid="platform-board-kit.ui.swimlane.swimlane-wrapper">
+          <div data-testid="platform-board-kit.ui.swimlane.swimlane-columns">
+            <div data-testid="platform-board-kit.ui.column.draggable-column.styled-wrapper">
+              <div data-testid="platform-board-kit.ui.column.draggable-column">
+                <div data-testid="platform-board-kit.ui.column-header">
+                  <div data-testid="platform-board-kit.ui.column-header-content">To Do</div>
+                </div>
+                <div data-testid="platform-board-kit.ui.card.card" aria-label="TRB3-101"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    BoardPagePageObject.setCachedColumns([{ id: '115', name: 'To Do', statusIds: ['10074'] }]);
+    BoardPagePageObject.setBoardWorkData({
+      columns: [{ id: '115', name: 'To Do', statusIds: ['10074'] }],
+      swimlanes: [
+        { id: '6', name: 'Expedite', issueIds: [] },
+        { id: '2', name: 'Everything Else', issueIds: [101] },
+      ],
+      issues: [{ id: 101, key: 'TRB3-101', statusId: '10074', typeName: 'Story' }],
+    });
+
+    const card = document.querySelector('[aria-label="TRB3-101"]')!;
+    const column = document.querySelector('[data-testid="platform-board-kit.ui.column.draggable-column"]')!;
+
+    expect(BoardPagePageObject.getSwimlanes()[0]?.id).toBe('2');
+    expect(BoardPagePageObject.getSwimlaneIdOfIssue(card)).toBe('2');
+    expect(BoardPagePageObject.getSwimlaneIdOfIssue(column)).toBe('2');
+
+    BoardPagePageObject.insertColumnHeaderHtml('115', '<span data-column-limits-badge="true">1/1</span>', ['6']);
+    expect(column.querySelector('[data-column-limits-badge]')?.textContent).toBe('1/1');
+  });
+
+  it('does not assign an empty cached Expedite id to an unmatched empty visible lane', () => {
+    document.body.innerHTML = `
+      <div data-testid="software-board.board-area">
+        <div data-testid="platform-board-kit.ui.swimlane.swimlane-wrapper">
+          <div data-testid="platform-board-kit.ui.swimlane.swimlane-columns"></div>
+        </div>
+      </div>
+    `;
+    BoardPagePageObject.setBoardWorkData({
+      columns: [],
+      swimlanes: [
+        { id: '6', name: 'Expedite', issueIds: [] },
+        { id: '2', name: 'Everything Else', issueIds: [] },
+      ],
+      issues: [],
+    });
+
+    expect(BoardPagePageObject.getSwimlanes()[0]?.id).toBe('swimlane-0');
+    expect(BoardPagePageObject.getSwimlaneIds()).toEqual(['6', '2']);
+  });
+
   it('styleColumnHeader skips excluded swimlane ids on company-managed boards', () => {
     renderCompanyManagedSwimlanes();
     BoardPagePageObject.setSwimlanesCache([

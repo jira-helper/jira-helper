@@ -134,7 +134,9 @@ type CloudBoardPagePageObjectInternal = IBoardPagePageObject & {
   _getRepresentativeColumnElements(): Element[];
   _getSwimlaneRoot(scrollContainer: Element): Element;
   _getSwimlaneName(swimlaneRoot: Element, index: number): string;
-  _resolveSwimlaneIdByName(name: string, index: number): string;
+  _resolveSwimlaneIdByName(name: string): string | null;
+  _resolveSwimlaneIdForElement(element: Element): string | null;
+  _resolveSwimlaneIdForLane(swimlaneRoot: Element, index: number): string;
   _resolveStatusIdsForColumn(columnId: string): string[] | null;
   _getIssueCountFromWorkData(columnId: string, options?: ColumnIssueCountOptions): number | null;
   _resolveColumnIdForStatus(statusId: string): string | null;
@@ -364,20 +366,30 @@ export const BoardPagePageObject: CloudBoardPagePageObjectInternal = {
     return `swimlane-${index}`;
   },
 
-  _resolveSwimlaneIdByName(name: string, index: number): string {
-    if (this._swimlanesCache?.length) {
-      const byName = this._swimlanesCache.find(sw => sw.name === name);
-      if (byName) return byName.id;
-      if (this._swimlanesCache[index]) return this._swimlanesCache[index].id;
-    }
-    return `swimlane-${index}`;
+  _resolveSwimlaneIdByName(name: string): string | null {
+    return this._swimlanesCache?.find(sw => sw.name === name)?.id ?? null;
+  },
+
+  _resolveSwimlaneIdForElement(element: Element): string | null {
+    const issueKey = this.getIssueKeyFromIssue(element);
+    if (!issueKey || !this._boardWorkData?.issues?.length) return null;
+    const issue = this._boardWorkData.issues.find(item => item.key?.toUpperCase() === issueKey.toUpperCase());
+    return issue ? this._resolveSwimlaneIdForIssue(issue.id) : null;
+  },
+
+  _resolveSwimlaneIdForLane(swimlaneRoot: Element, index: number): string {
+    const laneIssue = swimlaneRoot.querySelector(this.selectors.issue);
+    const byIssue = laneIssue ? this._resolveSwimlaneIdForElement(laneIssue) : null;
+    if (byIssue) return byIssue;
+
+    const name = this._getSwimlaneName(swimlaneRoot, index);
+    return this._resolveSwimlaneIdByName(name) ?? `swimlane-${index}`;
   },
 
   getSwimlanes(): Array<{ id: string; element: Element; header: Element }> {
     return this._getSwimlaneScrollContainers().map((scroll, index) => {
       const element = this._getSwimlaneRoot(scroll);
-      const name = this._getSwimlaneName(element, index);
-      const id = this._resolveSwimlaneIdByName(name, index);
+      const id = this._resolveSwimlaneIdForLane(element, index);
       const header =
         element.querySelector('[data-testid="platform-board-kit.ui.swimlane.summary-section"]') ??
         Array.from(element.querySelectorAll('button')).find(btn => /[«"]/.test(btn.textContent ?? '')) ??
@@ -1048,6 +1060,9 @@ export const BoardPagePageObject: CloudBoardPagePageObjectInternal = {
   },
 
   getSwimlaneIdOfIssue(issue: Element): string | null {
+    const byIssue = this._resolveSwimlaneIdForElement(issue);
+    if (byIssue) return byIssue;
+
     const scroll = issue.closest(
       '[data-testid="board.content.swimlane.scroll-container"], [data-testid="platform-board-kit.ui.swimlane.swimlane-columns"]'
     );
@@ -1056,8 +1071,7 @@ export const BoardPagePageObject: CloudBoardPagePageObjectInternal = {
     const scrolls = this._getSwimlaneScrollContainers();
     const index = scrolls.indexOf(scroll);
     if (index < 0) return null;
-    const name = this._getSwimlaneName(swimlaneRoot, index);
-    return this._resolveSwimlaneIdByName(name, index);
+    return this._resolveSwimlaneIdForLane(swimlaneRoot, index);
   },
 
   getParentGroups(): Element[] {
