@@ -89,9 +89,16 @@ export default class ColumnLimitsBoardPage extends PageModification<[EditData?, 
     // Settings tab is registered regardless of `canEdit`: viewers can inspect and
     // tweak locally (same pattern as person-limits); persistence may fail without edit rights.
     const po = this.container.inject(boardPagePageObjectToken);
-    const rawSwimlanes = (editData as EditData).swimlanesConfig?.swimlanes ?? [];
+    // Saved query swimlanes are only meaningful when the board uses the custom (Queries)
+    // strategy. Jira keeps returning stale query lanes for other strategies, but they
+    // are not rendered on the board, so exposing them creates filters that never match.
+    const { swimlanesConfig } = editData as EditData;
+    const isCustomSwimlaneStrategy = swimlanesConfig?.swimlaneStrategy === 'custom';
+    const rawSwimlanes = isCustomSwimlaneStrategy ? (swimlanesConfig?.swimlanes ?? []) : [];
     const cachedSwimlanes: Array<{ id?: string; name: string }> =
-      'getCachedSwimlanes' in po && typeof po.getCachedSwimlanes === 'function' ? po.getCachedSwimlanes() : [];
+      isCustomSwimlaneStrategy && 'getCachedSwimlanes' in po && typeof po.getCachedSwimlanes === 'function'
+        ? po.getCachedSwimlanes()
+        : [];
     const swimlanesSource = rawSwimlanes.length > 0 ? rawSwimlanes : cachedSwimlanes;
     const swimlanes = swimlanesSource.map((swim: { id?: string; name: string }, index: number) => ({
       id: String(swim.id ?? swim.name ?? `swimlane-${index}`),
@@ -112,6 +119,7 @@ export default class ColumnLimitsBoardPage extends PageModification<[EditData?, 
 
     const cssNotIssueSubTask = this.getCssSelectorNotIssueSubTask(editData);
     (boardRuntimeModel as BoardRuntimeModel).setCssNotIssueSubTask(cssNotIssueSubTask);
+    (boardRuntimeModel as BoardRuntimeModel).setSwimlanesActive(isCustomSwimlaneStrategy);
 
     const headerGroup = document.querySelector<HTMLElement>('#ghx-pool-wrapper');
     if (headerGroup) {

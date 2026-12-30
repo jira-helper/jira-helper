@@ -138,6 +138,48 @@ describe('BoardRuntimeModel', () => {
       expect(stats[0].ignoredSwimlanes).toEqual(['sw2', 'sw3']);
     });
 
+    it('should ignore saved per-group swimlanes when the board is not on custom swimlanes', () => {
+      vi.mocked(mockPageObject.getSwimlaneIds).mockReturnValue(['sw1', 'sw2', 'sw3']);
+
+      const model = modelWithData({
+        'Group 1': {
+          columns: ['col1'],
+          max: 10,
+          swimlanes: [{ id: 'sw1', name: 'Frontend' }],
+        },
+      });
+      model.setSwimlanesActive(false);
+      model.cssNotIssueSubTask = '';
+
+      const stats = model.calculateStats();
+
+      expect(mockPageObject.getIssueCountInColumn).toHaveBeenCalledWith('col1', {
+        ignoredSwimlanes: [],
+        includedIssueTypes: undefined,
+        cssFilter: '',
+      });
+      expect(stats[0].ignoredSwimlanes).toEqual([]);
+    });
+
+    it('reset restores active swimlane filtering', () => {
+      vi.mocked(mockPageObject.getSwimlaneIds).mockReturnValue(['sw1', 'sw2', 'sw3']);
+
+      const model = modelWithData({
+        'Group 1': {
+          columns: ['col1'],
+          max: 10,
+          swimlanes: [{ id: 'sw1', name: 'Frontend' }],
+        },
+      });
+      model.setSwimlanesActive(false);
+      model.reset();
+      model.cssNotIssueSubTask = '';
+
+      const stats = model.calculateStats();
+
+      expect(stats[0].ignoredSwimlanes).toEqual(['sw2', 'sw3']);
+    });
+
     it('should count all swimlanes when group.swimlanes is empty', () => {
       vi.mocked(mockPageObject.getSwimlaneIds).mockReturnValue(['sw1', 'sw2', 'sw3']);
 

@@ -20,6 +20,8 @@ export class BoardRuntimeModel {
 
   cssNotIssueSubTask: string = '';
 
+  private swimlanesActive: boolean = true;
+
   constructor(
     private propertyModel: PropertyModel,
     private pageObject: IBoardPagePageObject,
@@ -43,7 +45,7 @@ export class BoardRuntimeModel {
       const { columns, max, customHexColor, includedIssueTypes, swimlanes } = group;
       if (!columns || columns.length === 0 || !max) return;
 
-      const groupSwimlaneIds = swimlanes?.map(s => s.id) ?? [];
+      const groupSwimlaneIds = this.swimlanesActive ? (swimlanes?.map(s => s.id) ?? []) : [];
       const ignoredSwimlanes =
         groupSwimlaneIds.length === 0 ? [] : allSwimlaneIds.filter(id => !groupSwimlaneIds.includes(id));
 
@@ -192,8 +194,13 @@ export class BoardRuntimeModel {
     this.cssNotIssueSubTask = css;
   }
 
+  setSwimlanesActive(active: boolean): void {
+    this.swimlanesActive = active;
+  }
+
   reset(): void {
     this.groupStats = [];
     this.cssNotIssueSubTask = '';
+    this.swimlanesActive = true;
   }
 }

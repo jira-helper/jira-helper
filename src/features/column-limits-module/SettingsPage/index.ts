@@ -42,9 +42,11 @@ export default class SettingsWIPLimits extends PageModification<[any, any], Elem
     const { model: propertyModel } = this.container.inject(propertyModelToken);
     propertyModel.setData(wipLimits);
 
-    const rawSwimlanes =
-      (boardData as { swimlanesConfig?: { swimlanes?: Array<{ id?: string; name: string }> } }).swimlanesConfig
-        ?.swimlanes ?? [];
+    const { swimlanesConfig } = boardData as {
+      swimlanesConfig?: { swimlaneStrategy?: string; swimlanes?: Array<{ id?: string; name: string }> };
+    };
+    const isCustomSwimlaneStrategy = swimlanesConfig?.swimlaneStrategy === 'custom';
+    const rawSwimlanes = isCustomSwimlaneStrategy ? (swimlanesConfig?.swimlanes ?? []) : [];
     this.boardSwimlanes = rawSwimlanes.map((swim, index) => ({
       id: String((swim as { id?: string }).id ?? swim.name ?? `swimlane-${index}`),
       name: swim.name,

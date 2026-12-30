@@ -11,7 +11,7 @@ import { localeProviderToken, MockLocaleProvider } from 'src/shared/locale';
 import { useLocalSettingsStore } from 'src/features/local-settings/stores/localSettingsStore';
 import ColumnLimitsBoardPage from './index';
 import { columnLimitsModule } from '../module';
-import { propertyModelToken } from '../tokens';
+import { boardRuntimeModelToken, propertyModelToken } from '../tokens';
 import { diagnosticModule } from 'src/features/diagnostic-module/module';
 import { COLUMN_LIMITS_TEXTS } from '../SettingsPage/texts';
 
@@ -77,7 +77,7 @@ describe('ColumnLimitsBoardPage — registerSettings', () => {
     const editData = {
       canEdit: true,
       rapidListConfig: { mappedColumns: [] as Array<{ id: string; isKanPlanColumn: boolean; max?: number }> },
-      swimlanesConfig: { swimlanes: [{ id: 's1', name: 'Lane1' }] },
+      swimlanesConfig: { swimlaneStrategy: 'custom', swimlanes: [{ id: 's1', name: 'Lane1' }] },
     };
     const boardGroups = { G1: { columns: ['c1'], max: 5 } };
 
@@ -119,6 +119,60 @@ describe('ColumnLimitsBoardPage — registerSettings', () => {
       { id: '6', name: 'Expedite' },
       { id: '2', name: 'Everything Else' },
     ]);
+  });
+
+  it('passes empty swimlanes when strategy is not custom even if editData and cache contain stale lanes', () => {
+    globalContainer.register({
+      token: boardPagePageObjectToken,
+      value: {
+        ...mockBoardPO,
+        getCachedSwimlanes: vi.fn(() => [{ id: 'stale-cache', name: 'Stale Cache' }]),
+      } as unknown as IBoardPagePageObject,
+    });
+
+    const page = new ColumnLimitsBoardPage(globalContainer);
+    page.apply([
+      {
+        canEdit: true,
+        rapidListConfig: { mappedColumns: [] },
+        swimlanesConfig: {
+          swimlaneStrategy: 'parentChild',
+          swimlanes: [
+            { id: 'stale-1', name: 'Stale 1' },
+            { id: 'stale-2', name: 'Stale 2' },
+          ],
+        },
+      },
+      { G1: { columns: ['c1'], max: 5 } },
+    ]);
+
+    expect(getRegisteredSwimlanes()).toEqual([]);
+  });
+
+  it('enables runtime swimlanes only for the custom strategy', () => {
+    const runtime = globalContainer.inject(boardRuntimeModelToken).model;
+    const setSwimlanesActive = vi.spyOn(runtime, 'setSwimlanesActive');
+
+    const page = new ColumnLimitsBoardPage(globalContainer);
+    page.apply([
+      {
+        canEdit: true,
+        rapidListConfig: { mappedColumns: [] },
+        swimlanesConfig: { swimlaneStrategy: 'none', swimlanes: [{ id: 'stale', name: 'Stale' }] },
+      },
+      { G1: { columns: ['c1'], max: 5 } },
+    ]);
+    page.apply([
+      {
+        canEdit: true,
+        rapidListConfig: { mappedColumns: [] },
+        swimlanesConfig: { swimlaneStrategy: 'custom', swimlanes: [{ id: 's1', name: 'Lane1' }] },
+      },
+      { G1: { columns: ['c1'], max: 5 } },
+    ]);
+
+    expect(setSwimlanesActive).toHaveBeenNthCalledWith(1, false);
+    expect(setSwimlanesActive).toHaveBeenNthCalledWith(2, true);
   });
 
   it('uses Russian tab title when local settings locale is ru', () => {
